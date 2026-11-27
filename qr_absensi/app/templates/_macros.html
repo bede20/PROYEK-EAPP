@@ -1,0 +1,18 @@
+{% macro pill(status, label=None) -%}
+{%- set cls = {'hadir':'hadir','terlambat':'terlambat','izin':'izin','sakit':'sakit','alpa':'alpa','dinilai':'dinilai','dikumpulkan':'dikumpulkan','belum':'belum','lewat tenggat':'alpa','rendah':'rendah','sedang':'sedang','tinggi':'tinggi','aktif':'aktif','nonaktif':'nonaktif'}.get(status,'none') -%}
+<span class="pill s-{{ cls }}">{{ label or (status|capitalize) }}</span>
+{%- endmacro %}
+
+{% macro pctbar(pct) -%}
+<div class="bar {{ 'low' if pct < 60 else ('mid' if pct < 80 else '') }}" title="{{ pct }}%"><i style="width: {{ pct }}%"></i></div>
+{%- endmacro %}
+
+{% macro flashes() -%}
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for cat, msg in messages %}<div class="flash {{ cat }}" role="alert">{{ msg }}</div>{% endfor %}
+{% endwith %}
+{%- endmacro %}
+
+{% macro empty(text, href=None, action=None) -%}
+<div class="empty">{{ text }}{% if href %}<div style="margin-top:.6rem"><a class="btn sm" href="{{ href }}">{{ action }}</a></div>{% endif %}</div>
+{%- endmacro %}

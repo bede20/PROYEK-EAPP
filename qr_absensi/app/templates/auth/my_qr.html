@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Kartu QR saya{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Kartu QR saya</h1><p class="muted">Tunjukkan kartu ini ke dosen jika Anda tidak bisa memindai QR kelas (misalnya baterai atau kamera bermasalah).</p></div></div>
+<div class="idcard">
+  <header>{{ APP_NAME }}</header>
+  <div class="body">
+    <img src="{{ qr }}" alt="QR kartu {{ current_user.full_name }}">
+    <h2 style="margin-top:.6rem">{{ current_user.full_name }}</h2>
+    <div class="muted">{{ current_user.identifier or current_user.username }}</div>
+  </div>
+</div>
+<p class="center small muted" style="margin-top:1rem">Jangan bagikan tangkapan layar kartu ini ke orang lain.</p>
+{% endblock %}

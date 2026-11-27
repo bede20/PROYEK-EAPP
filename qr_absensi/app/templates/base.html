@@ -1,0 +1,59 @@
+{% from "_macros.html" import flashes %}
+{% set ep = request.endpoint or '' %}
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{% endblock %} · {{ APP_NAME }}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231b2547'/><path d='M6 6h8v8H6zM18 6h8v8h-8zM6 18h8v8H6zM18 18h4v4h-4zM24 24h2v2h-2z' fill='%230e8a8a'/></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+{% if current_user.is_authenticated %}
+<div class="topbar"><strong>{{ APP_NAME }}</strong><button id="menu-toggle" type="button">Menu</button></div>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#0e8a8a"/><path d="M6 6h8v8H6zM18 6h8v8h-8zM6 18h8v8H6zM18 18h4v4h-4zM24 24h2v2h-2z" fill="#fff"/></svg>
+      {{ APP_NAME }}
+    </div>
+    <nav class="nav" aria-label="Menu utama">
+      <a href="{{ url_for('main.dashboard') }}" class="{{ 'active' if ep == 'main.dashboard' }}">Dashboard</a>
+      <a href="{{ url_for('courses.index') }}" class="{{ 'active' if ep.startswith('courses.') or ep.startswith('reports.') or ep in ('attendance.session_view','attendance.new_session') }}">Kelas</a>
+      <a href="{{ url_for('tasks.index') }}" class="{{ 'active' if ep.startswith('tasks.') }}">Tugas</a>
+      {% if current_user.is_student %}
+        <div class="group">Absensi</div>
+        <a href="{{ url_for('attendance.scan_page') }}" class="{{ 'active' if ep == 'attendance.scan_page' }}">Scan absen</a>
+        <a href="{{ url_for('attendance.history') }}" class="{{ 'active' if ep == 'attendance.history' }}">Riwayat kehadiran</a>
+        <a href="{{ url_for('auth.my_qr') }}" class="{{ 'active' if ep == 'auth.my_qr' }}">Kartu QR saya</a>
+      {% endif %}
+      {% if current_user.is_admin %}
+        <div class="group">Administrasi</div>
+        <a href="{{ url_for('admin.users') }}" class="{{ 'active' if ep in ('admin.users','admin.user_new','admin.user_edit') }}">Pengguna</a>
+        <a href="{{ url_for('admin.user_import') }}" class="{{ 'active' if ep == 'admin.user_import' }}">Impor CSV</a>
+        <a href="{{ url_for('admin.audit_log') }}" class="{{ 'active' if ep == 'admin.audit_log' }}">Log aktivitas</a>
+      {% endif %}
+      <div class="group">Akun</div>
+      <a href="{{ url_for('main.notifications') }}" class="{{ 'active' if ep == 'main.notifications' }}">Notifikasi {% if unread_count %}<span class="badge-dot">{{ unread_count }}</span>{% endif %}</a>
+      <a href="{{ url_for('auth.profile') }}" class="{{ 'active' if ep == 'auth.profile' }}">Profil</a>
+      <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Keluar</button></form>
+    </nav>
+    <div class="userbox">
+      <div class="avatar" aria-hidden="true">{{ current_user.initials }}</div>
+      <div><div class="name">{{ current_user.full_name }}</div><div class="role">{{ current_user.role_label }}</div></div>
+    </div>
+  </aside>
+  <main class="main" id="main">
+    {{ flashes() }}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+  {% block anon %}<main class="main" style="margin:auto">{{ flashes() }}{{ self.content() }}</main>{% endblock %}
+{% endif %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

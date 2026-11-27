@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill, empty %}
+{% block title %}Pengguna{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Pengguna</h1><div class="actions"><a class="btn" href="{{ url_for('admin.user_new') }}">Tambah pengguna</a><a class="btn ghost" href="{{ url_for('admin.user_import') }}">Impor CSV</a></div></div>
+<form class="card row" method="get" style="align-items:end">
+  <div style="flex:2 1 240px"><label for="q">Cari</label><input id="q" name="q" type="text" value="{{ q }}" placeholder="Nama, username, atau NIM/NIP"></div>
+  <div><label for="role">Role</label><select id="role" name="role"><option value="">Semua</option>{% for r in roles %}<option value="{{ r }}" {{ 'selected' if r == role }}>{{ labels[r] }}</option>{% endfor %}</select></div>
+  <div style="flex:0 0 auto"><button class="btn" type="submit">Terapkan</button></div>
+</form>
+{% if users %}<div class="table-wrap"><table>
+  <thead><tr><th>Nama</th><th>Username</th><th>NIM/NIP</th><th>Role</th><th>Status</th><th>Terakhir masuk</th><th></th></tr></thead><tbody>
+  {% for u in users %}<tr>
+    <td>{{ u.full_name }}</td><td>{{ u.username }}</td><td>{{ u.identifier or '-' }}</td><td>{{ labels[u.role] }}</td>
+    <td>{{ pill('aktif' if u.active else 'nonaktif', 'Aktif' if u.active else 'Nonaktif') }}</td><td class="small">{{ u.last_login|dt }}</td>
+    <td class="right" style="white-space:nowrap">
+      <a class="btn ghost sm" href="{{ url_for('admin.user_edit', uid=u.id) }}">Ubah</a>
+      {% if u.id != current_user.id %}
+      <form class="inline" method="post" action="{{ url_for('admin.user_toggle', uid=u.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost sm" type="submit">{{ 'Nonaktifkan' if u.active else 'Aktifkan' }}</button></form>
+      <form class="inline" method="post" action="{{ url_for('admin.user_reset', uid=u.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost sm" data-confirm="Reset password {{ u.username }}?" type="submit">Reset password</button></form>
+      <form class="inline" method="post" action="{{ url_for('admin.user_delete', uid=u.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger sm" data-confirm="Hapus {{ u.username }} beserta data absensi dan tugasnya?" type="submit">Hapus</button></form>
+      {% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}{{ empty("Tidak ada pengguna yang cocok.") }}{% endif %}
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill, pctbar, empty %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Halo, {{ current_user.full_name.split()[0] }}</h1><p class="muted">{{ now|dt }} · {{ current_user.role_label }}</p></div></div>
+
+{% if active_sessions %}
+<div class="card" style="border-color:var(--accent);border-width:2px">
+  <div class="card-head"><h2>Sesi absensi sedang berlangsung</h2></div>
+  <ul class="list">
+  {% for s in active_sessions %}
+    <li><div><strong>{{ s.course.name }}</strong> — {{ s.title }}<div class="muted small">Ditutup {{ s.closes_at|ago }}</div></div>
+      {% if current_user.is_student %}<a class="btn" href="{{ url_for('attendance.scan_page') }}">Scan sekarang</a>
+      {% else %}<a class="btn" href="{{ url_for('attendance.session_view', session_id=s.id) }}">Buka layar QR</a>{% endif %}</li>
+  {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% if current_user.is_admin %}
+  <div class="grid g4" style="margin-bottom:1.1rem">
+    <div class="stat"><b>{{ counts.mahasiswa }}</b><span>Mahasiswa</span></div>
+    <div class="stat"><b>{{ counts.dosen }}</b><span>Dosen</span></div>
+    <div class="stat info"><b>{{ counts.kelas }}</b><span>Kelas</span></div>
+    <div class="stat warn"><b>{{ counts.sesi }}</b><span>Sesi absensi · {{ counts.tugas }} tugas</span></div>
+  </div>
+  <div class="card"><div class="card-head"><h2>Aktivitas terbaru</h2><a href="{{ url_for('admin.audit_log') }}">Lihat semua</a></div>
+    <div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Detail</th></tr></thead><tbody>
+      {% for l in recent_logs %}<tr><td>{{ l.created_at|dt }}</td><td>{{ l.user.username if l.user else '-' }}</td><td>{{ l.action }}</td><td class="muted">{{ l.detail }}</td></tr>{% endfor %}
+    </tbody></table></div></div>
+
+{% elif current_user.is_teacher %}
+  <div class="grid g4" style="margin-bottom:1.1rem">
+    <div class="stat"><b>{{ courses|length }}</b><span>Kelas diampu</span></div>
+    <div class="stat info"><b>{{ student_total }}</b><span>Mahasiswa</span></div>
+    <div class="stat warn"><b>{{ pending_total }}</b><span>Tugas menunggu nilai</span></div>
+    <div class="stat"><b>{{ active_sessions|length }}</b><span>Sesi aktif</span></div>
+  </div>
+  <div class="grid g-main">
+    <div class="card"><div class="card-head"><h2>Kelas saya</h2><a class="btn sm" href="{{ url_for('courses.new') }}">Kelas baru</a></div>
+      {% if courses %}<ul class="list">{% for c in courses %}
+        <li><div><a href="{{ url_for('courses.detail', course_id=c.id) }}"><strong>{{ c.name }}</strong></a><div class="muted small">{{ c.code }} · {{ c.enrollments|length }} mahasiswa · {{ c.sessions|length }} sesi</div></div>
+          <a class="btn ghost sm" href="{{ url_for('attendance.new_session', course_id=c.id) }}">Buka absensi</a></li>{% endfor %}</ul>
+      {% else %}{{ empty("Belum ada kelas.", url_for('courses.new'), "Buat kelas pertama") }}{% endif %}</div>
+    <div class="card"><h2>Perlu dinilai</h2>
+      {% if pending %}<ul class="list">{% for s in pending %}<li><div><a href="{{ url_for('tasks.detail', task_id=s.task_id) }}#s{{ s.id }}">{{ s.student.full_name }}</a><div class="muted small">{{ s.task.title }} · {{ s.submitted_at|ago }}</div></div>{% if s.is_late %}{{ pill('terlambat') }}{% endif %}</li>{% endfor %}</ul>
+      {% else %}<p class="muted">Semua pengumpulan sudah dinilai.</p>{% endif %}</div>
+  </div>
+
+{% else %}
+  <div class="grid g4" style="margin-bottom:1.1rem">
+    <div class="stat"><b>{{ course_total }}</b><span>Kelas diikuti</span></div>
+    <div class="stat {{ 'bad' if overall_pct is not none and overall_pct < 75 else 'info' }}"><b>{{ (overall_pct ~ '%') if overall_pct is not none else '-' }}</b><span>Kehadiran keseluruhan</span></div>
+    <div class="stat warn"><b>{{ upcoming_total }}</b><span>Tugas belum dikumpulkan</span></div>
+    <div class="stat"><b>{{ active_sessions|length }}</b><span>Sesi absensi aktif</span></div>
+  </div>
+  <div class="grid g-main">
+    <div class="card"><div class="card-head"><h2>Tugas yang perlu dikerjakan</h2><a href="{{ url_for('tasks.index') }}">Semua tugas</a></div>
+      {% if upcoming %}<ul class="list">{% for t, st in upcoming %}
+        <li><div><a href="{{ url_for('tasks.detail', task_id=t.id) }}"><strong>{{ t.title }}</strong></a><div class="muted small">{{ t.course.name }} · tenggat {{ t.deadline|dt }} ({{ t.deadline|ago }})</div></div>{{ pill(st) }}</li>{% endfor %}</ul>
+      {% else %}<p class="muted">Tidak ada tugas yang tertunda.</p>{% endif %}</div>
+    <div class="card"><h2>Kehadiran per kelas</h2>
+      {% for x in summary %}<div style="margin-bottom:.8rem"><div style="display:flex;justify-content:space-between"><a href="{{ url_for('courses.detail', course_id=x.course.id) }}">{{ x.course.name }}</a><strong>{{ x.pct }}%</strong></div>{{ pctbar(x.pct) }}<div class="muted small">{{ x.present }} dari {{ x.total }} pertemuan hadir</div></div>
+      {% else %}<p class="muted">Anda belum bergabung ke kelas. <a href="{{ url_for('courses.index') }}">Gabung dengan kode kelas</a>.</p>{% endfor %}</div>
+  </div>
+{% endif %}
+{% endblock %}

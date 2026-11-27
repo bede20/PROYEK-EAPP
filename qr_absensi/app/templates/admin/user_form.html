@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Ubah pengguna' if user else 'Pengguna baru' }}{% endblock %}
+{% block content %}
+{% set v = form if form else {} %}
+<div class="pagehead"><div><div class="crumbs"><a href="{{ url_for('admin.users') }}">Pengguna</a> /</div><h1>{{ 'Ubah pengguna' if user else 'Pengguna baru' }}</h1></div></div>
+<form class="card" method="post" style="max-width:640px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field"><label for="full_name">Nama lengkap</label><input id="full_name" name="full_name" type="text" required value="{{ v.get('full_name', user.full_name if user else '') }}"></div>
+  <div class="row">
+    <div class="field"><label for="username">Username</label><input id="username" name="username" type="text" required value="{{ v.get('username', user.username if user else '') }}"></div>
+    <div class="field"><label for="identifier">NIM / NIP</label><input id="identifier" name="identifier" type="text" value="{{ v.get('identifier', (user.identifier or '') if user else '') }}"></div>
+  </div>
+  <div class="row">
+    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" value="{{ v.get('email', (user.email or '') if user else '') }}"></div>
+    <div class="field"><label for="role">Role</label><select id="role" name="role" {{ 'disabled' if user and user.id == current_user.id }}>
+      {% for r in roles %}<option value="{{ r }}" {{ 'selected' if v.get('role', user.role if user else 'mahasiswa') == r }}>{{ labels[r] }}</option>{% endfor %}</select>
+      {% if user and user.id == current_user.id %}<input type="hidden" name="role" value="{{ user.role }}">{% endif %}</div>
+  </div>
+  <div class="field"><label for="password">{{ 'Password baru (kosongkan jika tidak diubah)' if user else 'Password' }}</label><input id="password" name="password" type="password" autocomplete="new-password" {{ '' if user else 'required' }} minlength="6"></div>
+  <button class="btn" type="submit">Simpan</button> <a class="btn ghost" href="{{ url_for('admin.users') }}">Batal</a>
+</form>
+{% endblock %}

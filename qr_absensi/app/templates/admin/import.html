@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Impor pengguna{% endblock %}
+{% block content %}
+<div class="pagehead"><div><div class="crumbs"><a href="{{ url_for('admin.users') }}">Pengguna</a> /</div><h1>Impor pengguna dari CSV</h1></div></div>
+<div class="grid g2">
+  <form class="card" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field"><label for="file">File CSV</label><input id="file" name="file" type="file" accept=".csv" required></div>
+    <button class="btn" type="submit">Impor</button>
+  </form>
+  <div class="card"><h2>Format kolom</h2>
+    <pre class="codebox" style="display:block;white-space:pre-wrap;letter-spacing:0;font-size:.85rem">username,full_name,identifier,email,role,password
+mhs20,Nama Mahasiswa,230500020,a@b.ac.id,mahasiswa,rahasia1</pre>
+    <p class="small muted">Role: mahasiswa, dosen, atau admin. Jika password kosong, NIM dipakai sebagai password awal (minimal 6 karakter). Baris dengan username/NIM ganda dilewati.</p></div>
+</div>
+{% endblock %}

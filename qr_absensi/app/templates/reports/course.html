@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill, pctbar, empty %}
+{% block title %}Rekap {{ course.name }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="crumbs"><a href="{{ url_for('courses.detail', course_id=course.id) }}">{{ course.name }}</a> / Rekap</div><h1>Rekap &amp; laporan</h1></div>
+  <div class="actions"><a class="btn" href="{{ url_for('reports.course_xlsx', course_id=course.id) }}">Unduh Excel</a><a class="btn ghost" href="{{ url_for('reports.course_csv', course_id=course.id) }}">Unduh CSV</a><button class="btn ghost" onclick="window.print()" type="button">Cetak</button></div>
+</div>
+<div class="grid g2">
+  <div class="card"><h2>Sebaran status kehadiran</h2><div class="chart-box"><canvas id="c-status" aria-label="Diagram status kehadiran"></canvas></div></div>
+  <div class="card"><h2>Kehadiran per pertemuan</h2><div class="chart-box"><canvas id="c-sessions" aria-label="Diagram kehadiran per pertemuan"></canvas></div></div>
+</div>
+
+<div class="card"><h2>Matriks absensi</h2>
+  {% if att.sessions and att.rows %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>NIM</th><th>Nama</th>{% for s in att.sessions %}<th title="{{ s.title }} · {{ s.opened_at|date }}" class="center">P{{ loop.index }}</th>{% endfor %}<th class="num">Hadir</th><th class="num">Telat</th><th class="num">Izin</th><th class="num">Sakit</th><th class="num">Alpa</th><th style="min-width:120px">% Hadir</th></tr></thead><tbody>
+    {% for r in att.rows %}<tr><td>{{ r.student.identifier or '-' }}</td><td>{{ r.student.full_name }}</td>
+      {% for c in r.cells %}<td class="center">{% if c %}<span class="dot-cell s-{{ c }}" title="{{ labels[c] }}">{{ labels[c][0] }}</span>{% else %}<span class="muted">·</span>{% endif %}</td>{% endfor %}
+      <td class="num">{{ r.counts.hadir }}</td><td class="num">{{ r.counts.terlambat }}</td><td class="num">{{ r.counts.izin }}</td><td class="num">{{ r.counts.sakit }}</td><td class="num">{{ r.counts.alpa }}</td>
+      <td><div style="display:flex;gap:.5rem;align-items:center"><div style="flex:1">{{ pctbar(r.pct) }}</div><strong>{{ r.pct }}%</strong></div></td></tr>{% endfor %}
+  </tbody></table></div>
+  <p class="small muted" style="margin-top:.5rem">H = Hadir, T = Terlambat, I = Izin, S = Sakit, A = Alpa. Persentase dihitung dari sesi yang sudah selesai; Hadir + Terlambat dianggap hadir.</p>
+  {% else %}{{ empty("Belum ada sesi atau mahasiswa untuk direkap.") }}{% endif %}
+</div>
+
+<div class="card"><h2>Rekap nilai tugas</h2>
+  {% if grades.tasks and grades.rows %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>NIM</th><th>Nama</th>{% for t in grades.tasks %}<th class="num" title="{{ t.title }}">{{ t.title[:18] }}{{ '…' if t.title|length > 18 }}<div class="muted small">/{{ t.max_score }}</div></th>{% endfor %}<th class="num">Rata-rata %</th><th class="num">Terkumpul</th></tr></thead><tbody>
+    {% for r in grades.rows %}<tr><td>{{ r.student.identifier or '-' }}</td><td>{{ r.student.full_name }}</td>
+      {% for sub in r.cells %}<td class="num">{% if not sub %}<span class="muted">-</span>{% elif sub.is_graded %}{{ '%g'|format(sub.score) }}{% else %}<span class="muted small">belum</span>{% endif %}</td>{% endfor %}
+      <td class="num"><strong>{{ r.avg if r.avg is not none else '-' }}</strong></td><td class="num">{{ r.submitted }}/{{ grades.tasks|length }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}{{ empty("Belum ada tugas atau mahasiswa.") }}{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chart.min.js') }}"></script>
+<script>
+const CH = {{ chart|tojson }};
+new Chart(document.getElementById("c-status"), { type: "doughnut",
+  data: { labels: Object.keys(CH.status), datasets: [{ data: Object.values(CH.status), backgroundColor: ["#1f8f55","#d99a00","#2c5fb3","#6b4aa3","#b83a2b"] }] },
+  options: { maintainAspectRatio: false, plugins: { legend: { position: "right" } } } });
+new Chart(document.getElementById("c-sessions"), { type: "bar",
+  data: { labels: CH.sessions.map(s => s.label), datasets: [{ label: "Hadir", data: CH.sessions.map(s => s.present), backgroundColor: "#0e8a8a" },
+                                                              { label: "Total mahasiswa", data: CH.sessions.map(s => s.total), backgroundColor: "#dfe3ee" }] },
+  options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
+</script>
+{% endblock %}

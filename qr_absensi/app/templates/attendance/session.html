@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill %}
+{% block title %}{{ sess.title }}{% endblock %}
+{% block content %}
+{% set active = sess.is_active %}
+{% set recs = {} %}{% for a in sess.attendances %}{% set _ = recs.update({a.student_id: a}) %}{% endfor %}
+<div class="pagehead">
+  <div><div class="crumbs"><a href="{{ url_for('courses.detail', course_id=course.id) }}">{{ course.name }}</a> / {{ sess.title }}</div>
+    <h1>{{ sess.title }} {% if active %}{{ pill('aktif','Berlangsung') }}{% else %}{{ pill('none','Selesai') }}{% endif %}</h1>
+    <p class="muted">Dibuka {{ sess.opened_at|dt }} · terlambat setelah {{ sess.late_after_minutes }} mnt{% if sess.has_geofence %} · radius {{ sess.radius_m }} m{% endif %}</p></div>
+  <div class="actions">
+    {% if active %}<form class="inline" method="post" action="{{ url_for('attendance.close_session', session_id=sess.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger" data-confirm="Tutup sesi absensi sekarang?" type="submit">Tutup sesi</button></form>{% endif %}
+    <a class="btn ghost" href="{{ url_for('attendance.export_session', session_id=sess.id) }}">Unduh CSV</a>
+    <form class="inline" method="post" action="{{ url_for('attendance.delete_session', session_id=sess.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger" data-confirm="Hapus sesi dan seluruh data kehadirannya?" type="submit">Hapus</button></form>
+  </div>
+</div>
+
+<div class="qrstage">
+  <div class="qrbox">
+    {% if active %}
+      <div class="qrframe stale" id="qr-frame"><img id="qr-img" alt="QR absensi" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></div>
+      <div class="countdown" id="countdown"><i></i></div>
+      <div class="small muted">QR berganti otomatis · sesi berakhir dalam <strong id="closes-in">--:--</strong></div>
+      <div class="qrmeta" style="margin-top:.5rem" id="qr-url"></div>
+    {% else %}
+      <div class="closed-banner">Sesi sudah ditutup.</div>
+      <form method="post" action="{{ url_for('attendance.reopen_session', session_id=sess.id) }}" style="margin-top:1rem">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="minutes">Buka kembali selama (menit)</label>
+        <div class="row"><input id="minutes" name="minutes" type="number" min="5" max="240" value="15"><button class="btn" type="submit" style="flex:0 0 auto">Buka kembali</button></div>
+      </form>
+    {% endif %}
+  </div>
+  <div>
+    <div class="card"><div class="counter"><span id="present">0</span><small> / <span id="total">{{ students|length }}</span> hadir</small></div></div>
+    <div class="card"><h2>Masuk terbaru</h2><div class="feed"><table><thead><tr><th>Jam</th><th>Mahasiswa</th><th>Status</th><th>Metode</th></tr></thead><tbody id="feed-body"></tbody></table></div></div>
+  </div>
+</div>
+
+{% if active %}
+<div class="card">
+  <div class="card-head"><div><h2>Scanner kartu mahasiswa</h2><div class="muted small">Pindai kartu QR mahasiswa yang tidak bisa memindai layar ini.</div></div>
+    <button class="btn ghost" id="card-scan-toggle" type="button">Buka scanner kartu</button></div>
+  <div id="card-scan" hidden><div id="card-reader" class="reader"></div><p class="small muted center" id="card-status"></p><div class="scan-result" id="card-result"></div></div>
+</div>
+{% endif %}
+
+<div class="card" id="rekap"><h2>Rekap sesi &amp; koreksi manual</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>NIM</th><th>Nama</th><th>Status</th><th>Waktu</th><th>Ubah status</th></tr></thead><tbody>
+    {% for st in students %}{% set r = recs.get(st.id) %}
+    <tr><td>{{ st.identifier or '-' }}</td><td>{{ st.full_name }}</td>
+      <td>{% if r %}{{ pill(r.status) }}{% elif active %}{{ pill('belum','Belum') }}{% else %}{{ pill('alpa') }}{% endif %}</td>
+      <td class="small">{{ r.scanned_at|time if r else '-' }}{% if r and r.distance_m is not none %}<div class="muted">{{ r.distance_m|round|int }} m dari titik</div>{% endif %}{% if r and r.note %}<div class="muted">{{ r.note }}</div>{% endif %}</td>
+      <td><form method="post" action="{{ url_for('attendance.manual', session_id=sess.id) }}" style="display:flex;gap:.3rem">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="student_id" value="{{ st.id }}">
+        <select name="status" aria-label="Status {{ st.full_name }}" style="width:auto">{% for s in statuses %}<option value="{{ s }}" {{ 'selected' if r and r.status == s }}>{{ labels[s] }}</option>{% endfor %}</select>
+        <input type="text" name="note" placeholder="Catatan" style="width:130px" maxlength="255">
+        <button class="btn ghost sm" type="submit">Simpan</button></form></td></tr>
+    {% else %}<tr><td colspan="5" class="muted center">Belum ada mahasiswa terdaftar di kelas ini.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/html5-qrcode.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/scanner.js') }}"></script>
+<script>window.SESSION_CFG = {
+  wasActive: {{ 'true' if active else 'false' }},
+  qrUrl: "{{ url_for('attendance.api_qr', session_id=sess.id) }}",
+  liveUrl: "{{ url_for('attendance.api_live', session_id=sess.id) }}",
+  cardUrl: "{{ url_for('attendance.api_scan_card', session_id=sess.id) }}"
+};</script>
+<script src="{{ url_for('static', filename='js/session_live.js') }}"></script>
+{% endblock %}

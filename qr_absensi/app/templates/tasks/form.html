@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Ubah tugas' if task else 'Tugas baru' }}{% endblock %}
+{% block content %}
+{% set v = form if form else {} %}
+<div class="pagehead"><div><div class="crumbs"><a href="{{ url_for('courses.detail', course_id=course.id) }}">{{ course.name }}</a> / Tugas</div><h1>{{ 'Ubah tugas' if task else 'Tugas baru' }}</h1></div></div>
+<form class="card" method="post" style="max-width:720px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field"><label for="title">Judul</label><input id="title" name="title" type="text" required maxlength="200" value="{{ v.get('title', task.title if task else '') }}"></div>
+  <div class="field"><label for="description">Instruksi</label><textarea id="description" name="description">{{ v.get('description', task.description if task else '') }}</textarea></div>
+  <div class="row">
+    <div class="field"><label for="deadline">Tenggat (waktu setempat)</label><input id="deadline" name="deadline" type="datetime-local" required value="{{ v.get('deadline', task.deadline|inputdt if task else '') }}"></div>
+    <div class="field"><label for="max_score">Nilai maksimal</label><input id="max_score" name="max_score" type="number" min="1" max="1000" value="{{ v.get('max_score', task.max_score if task else 100) }}"></div>
+    <div class="field"><label for="priority">Prioritas</label><select id="priority" name="priority">{% for p in priorities %}<option value="{{ p }}" {{ 'selected' if v.get('priority', task.priority if task else 'sedang') == p }}>{{ p|capitalize }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="field"><label class="check"><input type="checkbox" name="allow_late" {{ 'checked' if (v.get('allow_late') if v else (task.allow_late if task else True)) }}> Izinkan pengumpulan setelah tenggat (ditandai terlambat)</label></div>
+  <button class="btn" type="submit">Simpan</button>
+  <a class="btn ghost" href="{{ url_for('tasks.detail', task_id=task.id) if task else url_for('courses.detail', course_id=course.id) }}">Batal</a>
+</form>
+{% endblock %}

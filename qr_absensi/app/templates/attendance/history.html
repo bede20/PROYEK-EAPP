@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill, pctbar, empty %}
+{% block title %}Riwayat kehadiran{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Riwayat kehadiran</h1></div>
+<div class="grid g3" style="margin-bottom:1.1rem">
+{% for x in summary %}
+  <div class="card" style="margin:0"><div class="muted small">{{ x.course.code }}</div><h2>{{ x.course.name }}</h2>
+    <div style="display:flex;justify-content:space-between"><span class="muted small">{{ x.present }}/{{ x.total }} pertemuan</span><strong>{{ x.pct }}%</strong></div>{{ pctbar(x.pct) }}
+    <div class="small muted" style="margin-top:.5rem">Izin {{ x.counts.izin }} · Sakit {{ x.counts.sakit }} · Alpa {{ x.counts.alpa }} · Terlambat {{ x.counts.terlambat }}</div></div>
+{% endfor %}
+</div>
+<div class="card"><h2>Catatan terbaru</h2>
+{% if records %}<div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Kelas</th><th>Pertemuan</th><th>Status</th><th>Metode</th></tr></thead><tbody>
+  {% for r in records %}<tr><td>{{ r.scanned_at|dt }}</td><td>{{ r.session.course.name }}</td><td>{{ r.session.title }}</td><td>{{ pill(r.status) }}</td><td class="small muted">{{ r.method_label }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}{{ empty("Belum ada riwayat absensi.", url_for('attendance.scan_page'), "Scan absen") }}{% endif %}</div>
+{% endblock %}

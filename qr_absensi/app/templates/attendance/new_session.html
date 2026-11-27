@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Buka sesi absensi{% endblock %}
+{% block content %}
+<div class="pagehead"><div><div class="crumbs"><a href="{{ url_for('courses.detail', course_id=course.id) }}">{{ course.name }}</a> / Sesi baru</div><h1>Buka sesi absensi</h1></div></div>
+<form class="card" method="post" style="max-width:680px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field"><label for="title">Judul pertemuan</label><input id="title" name="title" type="text" maxlength="150" placeholder="Pertemuan {{ course.sessions|length + 1 }}" value="{{ form.get('title','') }}"></div>
+  <div class="row">
+    <div class="field"><label for="duration">Durasi sesi (menit)</label><input id="duration" name="duration" type="number" min="5" max="600" value="{{ form.get('duration', 90) }}"></div>
+    <div class="field"><label for="late_after">Terlambat setelah (menit)</label><input id="late_after" name="late_after" type="number" min="0" value="{{ form.get('late_after', config.QR_DEFAULT_LATE_MINUTES) }}"><div class="hint">Mahasiswa yang absen setelah ini dicatat Terlambat.</div></div>
+    <div class="field"><label for="rotate">QR berganti tiap (detik)</label><input id="rotate" name="rotate" type="number" min="10" max="300" value="{{ form.get('rotate', config.QR_DEFAULT_ROTATE_SECONDS) }}"><div class="hint">Makin pendek, makin sulit QR dibagikan ke teman.</div></div>
+  </div>
+  <fieldset><legend>Batas area (opsional)</legend>
+    <p class="hint" style="margin-top:0">Mahasiswa harus berada dalam radius tertentu dari titik kelas saat memindai. Kosongkan jika tidak dipakai.</p>
+    <div class="row">
+      <div class="field"><label for="lat">Latitude</label><input id="lat" name="lat" type="text" value="{{ form.get('lat','') }}"></div>
+      <div class="field"><label for="lng">Longitude</label><input id="lng" name="lng" type="text" value="{{ form.get('lng','') }}"></div>
+      <div class="field"><label for="radius">Radius (meter)</label><input id="radius" name="radius" type="number" min="10" value="{{ form.get('radius','') }}"></div>
+    </div>
+    <div class="field"><button class="btn ghost sm" type="button" id="use-loc">Gunakan lokasi saya</button> <span class="hint" id="loc-msg"></span></div>
+  </fieldset>
+  <button class="btn" type="submit">Mulai absensi</button>
+  <a class="btn ghost" href="{{ url_for('courses.detail', course_id=course.id) }}">Batal</a>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("use-loc").addEventListener("click", async () => {
+  const m = document.getElementById("loc-msg"); m.textContent = "Mencari lokasi…";
+  const p = await getPosition(8000);
+  if (!p) { m.textContent = "Lokasi tidak tersedia. Izinkan akses lokasi di browser."; return; }
+  lat.value = p.lat.toFixed(6); lng.value = p.lng.toFixed(6); if (!radius.value) radius.value = 100;
+  m.textContent = "Lokasi diisi. Radius bawaan 100 m.";
+});
+</script>
+{% endblock %}

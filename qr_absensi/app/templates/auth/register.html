@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import flashes %}
+{% block title %}Buat akun{% endblock %}
+{% block anon %}
+<div class="auth-form" style="min-height:100vh">
+  <div class="box" style="max-width:460px">
+    <h2 style="font-size:1.5rem">Buat akun mahasiswa</h2>
+    {{ flashes() }}
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label for="full_name">Nama lengkap</label><input id="full_name" name="full_name" type="text" required value="{{ form.get('full_name','') }}"></div>
+      <div class="row">
+        <div class="field"><label for="username">Username</label><input id="username" name="username" type="text" required value="{{ form.get('username','') }}"></div>
+        <div class="field"><label for="identifier">NIM</label><input id="identifier" name="identifier" type="text" value="{{ form.get('identifier','') }}"></div>
+      </div>
+      <div class="field"><label for="email">Email (opsional)</label><input id="email" name="email" type="email" value="{{ form.get('email','') }}"></div>
+      <div class="row">
+        <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required minlength="6" autocomplete="new-password"></div>
+        <div class="field"><label for="confirm">Ulangi password</label><input id="confirm" name="confirm" type="password" required autocomplete="new-password"></div>
+      </div>
+      <button class="btn block" type="submit">Buat akun</button>
+    </form>
+    <p class="small" style="margin-top:1rem">Sudah punya akun? <a href="{{ url_for('auth.login') }}">Masuk</a></p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill %}
+{% block title %}Scan absen{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Scan absen</h1><p class="muted">Arahkan kamera ke QR di layar dosen. QR berganti tiap beberapa detik, jadi pindai langsung dari layar.</p></div></div>
+<div class="grid g-main">
+  <div class="card center">
+    <div id="reader" class="reader"></div>
+    <p class="small muted" id="scan-status">Menyiapkan kamera…</p>
+    <div class="scan-result" id="scan-result" role="status"></div>
+    <form id="manual-form" style="margin-top:1rem;text-align:left">
+      <label for="manual-input">Kamera tidak bisa dipakai? Tempel tautan QR di sini</label>
+      <div class="row"><input id="manual-input" type="text" placeholder="http://…/a/3/ab12cd34ef56ab78"><button class="btn" type="submit" style="flex:0 0 auto">Absen</button></div>
+    </form>
+  </div>
+  <div class="card"><h2>Sesi aktif untuk Anda</h2>
+    {% if active %}<ul class="list">{% for s in active %}<li><div><strong>{{ s.course.name }}</strong><div class="muted small">{{ s.title }} · ditutup {{ s.closes_at|ago }}</div></div>
+      {% if s.id in done %}{{ pill('hadir','Sudah absen') }}{% else %}{{ pill('belum','Belum absen') }}{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p class="muted">Belum ada sesi absensi yang dibuka di kelas Anda.</p>{% endif %}
+    <p class="small muted" style="margin-top:1rem">Jika memakai kamera bawaan HP, buka tautan hasil pindaian lalu tekan <em>Konfirmasi kehadiran</em>.</p></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/html5-qrcode.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/scanner.js') }}"></script>
+<script>window.SCAN_URL = "{{ url_for('attendance.api_scan') }}";</script>
+<script src="{{ url_for('static', filename='js/scan_student.js') }}"></script>
+{% endblock %}

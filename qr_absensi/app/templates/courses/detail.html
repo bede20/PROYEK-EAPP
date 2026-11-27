@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill, empty %}
+{% block title %}{{ course.name }}{% endblock %}
+{% block content %}
+{% set manage = not current_user.is_student %}
+<div class="pagehead">
+  <div><div class="crumbs"><a href="{{ url_for('courses.index') }}">Kelas</a> / {{ course.code }}</div><h1>{{ course.name }}</h1>
+    <p class="muted">{{ course.teacher.full_name }}{% if course.description %} · {{ course.description }}{% endif %}</p></div>
+  {% if manage %}<div class="actions">
+    <a class="btn" href="{{ url_for('attendance.new_session', course_id=course.id) }}">Buka absensi</a>
+    <a class="btn ghost" href="{{ url_for('tasks.new', course_id=course.id) }}">Tugas baru</a>
+    <a class="btn ghost" href="{{ url_for('reports.course', course_id=course.id) }}">Rekap &amp; laporan</a>
+    <a class="btn ghost" href="{{ url_for('courses.edit', course_id=course.id) }}">Ubah</a>
+    <form class="inline" method="post" action="{{ url_for('courses.delete', course_id=course.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger" data-confirm="Hapus kelas beserta semua sesi, absensi, dan tugas? Tindakan ini tidak bisa dibatalkan." type="submit">Hapus</button></form>
+  </div>{% endif %}
+</div>
+
+{% if manage %}
+<div class="card" style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">
+  <div><div class="muted small">Kode bergabung untuk mahasiswa</div><span class="codebox">{{ course.join_code }}</span></div>
+  <form method="post" action="{{ url_for('courses.regen_code', course_id=course.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost sm" data-confirm="Ganti kode? Kode lama tidak berlaku lagi." type="submit">Ganti kode</button></form>
+</div>
+{% endif %}
+
+<div class="card"><div class="card-head"><h2>Pertemuan &amp; absensi</h2></div>
+  {% if sessions %}<div class="table-wrap"><table>
+    <thead><tr><th>Pertemuan</th><th>Dibuka</th><th>Status sesi</th><th>{{ 'Kehadiran saya' if not manage else 'Hadir' }}</th>{% if manage %}<th></th>{% endif %}</tr></thead><tbody>
+    {% for s in sessions %}<tr>
+      <td>{{ s.title }}</td><td>{{ s.opened_at|dt }}</td>
+      <td>{% if s.is_active %}{{ pill('aktif', 'Berlangsung') }}{% else %}{{ pill('none', 'Selesai') }}{% endif %}</td>
+      <td>{% if not manage %}{% set r = my_records.get(s.id) %}{% if r %}{{ pill(r.status) }}{% elif s.is_active %}{{ pill('belum', 'Belum absen') }}{% else %}{{ pill('alpa') }}{% endif %}
+          {% else %}{{ s.attendances|length }} / {{ course.enrollments|length }}{% endif %}</td>
+      {% if manage %}<td class="right"><a class="btn ghost sm" href="{{ url_for('attendance.session_view', session_id=s.id) }}">Buka</a></td>{% endif %}
+    </tr>{% endfor %}</tbody></table></div>
+  {% else %}{{ empty("Belum ada sesi absensi.", (url_for('attendance.new_session', course_id=course.id) if manage), "Buka sesi pertama") }}{% endif %}
+</div>
+
+<div class="card"><div class="card-head"><h2>Tugas</h2></div>
+  {% if tasks %}<div class="table-wrap"><table>
+    <thead><tr><th>Judul</th><th>Prioritas</th><th>Tenggat</th><th>{{ 'Status' if not manage else 'Terkumpul' }}</th></tr></thead><tbody>
+    {% for t in tasks %}<tr>
+      <td><a href="{{ url_for('tasks.detail', task_id=t.id) }}">{{ t.title }}</a></td><td>{{ pill(t.priority) }}</td><td>{{ t.deadline|dt }}</td>
+      <td>{% if not manage %}{{ pill(task_status[t.id]) }}{% else %}{{ t.submissions|length }} / {{ course.enrollments|length }}{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}{{ empty("Belum ada tugas.", (url_for('tasks.new', course_id=course.id) if manage), "Buat tugas") }}{% endif %}
+</div>
+
+{% if manage %}
+<div class="card" id="mahasiswa"><div class="card-head"><h2>Mahasiswa ({{ students|length }})</h2></div>
+  <form method="post" action="{{ url_for('courses.enroll', course_id=course.id) }}" style="margin-bottom:1rem">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="students">Tambah mahasiswa (NIM atau username, satu per baris atau dipisah koma)</label>
+    <div class="row" style="align-items:flex-start"><textarea id="students" name="students" style="min-height:70px" placeholder="230500001&#10;mhs2"></textarea><div style="flex:0 0 auto"><button class="btn" type="submit">Tambahkan</button></div></div>
+  </form>
+  {% if students %}<div class="table-wrap"><table><thead><tr><th>NIM</th><th>Nama</th><th></th></tr></thead><tbody>
+    {% for st in students %}<tr><td>{{ st.identifier or '-' }}</td><td>{{ st.full_name }}</td><td class="right">
+      <form class="inline" method="post" action="{{ url_for('courses.unenroll', course_id=course.id, student_id=st.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger sm" data-confirm="Keluarkan {{ st.full_name }} dari kelas?" type="submit">Keluarkan</button></form></td></tr>{% endfor %}
+  </tbody></table></div>{% else %}{{ empty("Belum ada mahasiswa. Tambahkan lewat NIM atau bagikan kode bergabung di atas.") }}{% endif %}
+</div>
+{% endif %}
+{% endblock %}

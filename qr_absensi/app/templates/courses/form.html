@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Ubah kelas' if course else 'Kelas baru' }}{% endblock %}
+{% block content %}
+{% set v = form if form else {} %}
+<div class="pagehead"><h1>{{ 'Ubah kelas' if course else 'Kelas baru' }}</h1></div>
+<form class="card" method="post" style="max-width:640px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row">
+    <div class="field"><label for="code">Kode kelas</label><input id="code" name="code" type="text" required maxlength="20" value="{{ v.get('code', course.code if course else '') }}"></div>
+    <div class="field" style="flex:2 1 260px"><label for="name">Nama mata kuliah</label><input id="name" name="name" type="text" required maxlength="150" value="{{ v.get('name', course.name if course else '') }}"></div>
+  </div>
+  {% if current_user.is_admin %}
+  <div class="field"><label for="teacher_id">Dosen pengampu</label>
+    <select id="teacher_id" name="teacher_id" required>
+      {% for t in teachers %}<option value="{{ t.id }}" {{ 'selected' if (course and course.teacher_id == t.id) or v.get('teacher_id')|string == t.id|string }}>{{ t.full_name }}</option>{% endfor %}
+    </select></div>
+  {% endif %}
+  <div class="field"><label for="description">Deskripsi</label><textarea id="description" name="description">{{ v.get('description', course.description if course else '') }}</textarea></div>
+  <button class="btn" type="submit">Simpan</button>
+  <a class="btn ghost" href="{{ url_for('courses.detail', course_id=course.id) if course else url_for('courses.index') }}">Batal</a>
+</form>
+{% endblock %}

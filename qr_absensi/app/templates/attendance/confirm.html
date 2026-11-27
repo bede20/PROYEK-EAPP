@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Konfirmasi kehadiran{% endblock %}
+{% block content %}
+<div class="card center" style="max-width:480px;margin:2rem auto">
+  <h1>Konfirmasi kehadiran</h1>
+  <p><strong>{{ sess.course.name }}</strong><br><span class="muted">{{ sess.title }}</span></p>
+  {% if error %}
+    <div class="flash danger">{{ error }}</div>
+    <a class="btn ghost" href="{{ url_for('attendance.scan_page') }}">Buka halaman scan</a>
+  {% else %}
+    <form method="post" data-geo>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="lat"><input type="hidden" name="lng">
+      <p class="muted small geo-status">Mendeteksi lokasi…</p>
+      <button class="btn block" type="submit">Konfirmasi kehadiran</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

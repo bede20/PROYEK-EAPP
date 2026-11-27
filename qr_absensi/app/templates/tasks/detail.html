@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill %}
+{% block title %}{{ task.title }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="crumbs"><a href="{{ url_for('courses.detail', course_id=task.course_id) }}">{{ task.course.name }}</a> / Tugas</div>
+    <h1>{{ task.title }} {{ pill(task.priority) }}</h1>
+    <p class="muted">Tenggat {{ task.deadline|dt }} ({{ task.deadline|ago }}) · nilai maks {{ task.max_score }}{% if not task.allow_late %} · tidak menerima pengumpulan terlambat{% endif %}</p></div>
+  {% if not current_user.is_student %}<div class="actions">
+    <a class="btn ghost" href="{{ url_for('tasks.edit', task_id=task.id) }}">Ubah</a>
+    <form class="inline" method="post" action="{{ url_for('tasks.delete', task_id=task.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger" data-confirm="Hapus tugas dan semua pengumpulannya?" type="submit">Hapus</button></form></div>{% endif %}
+</div>
+<div class="card"><h2>Instruksi</h2><div style="white-space:pre-wrap">{{ task.description or 'Tidak ada instruksi tambahan.' }}</div></div>
+
+{% if current_user.is_student %}
+  <div class="card"><div class="card-head"><h2>Pengumpulan saya</h2>{{ pill(status) }}</div>
+    {% if sub %}
+      <p class="small muted">Dikirim {{ sub.submitted_at|dt }}{% if sub.is_late %} · terlambat{% endif %}</p>
+      {% if sub.content %}<div style="white-space:pre-wrap;background:#f5f6fa;padding:.7rem;border-radius:6px;margin-bottom:.6rem">{{ sub.content }}</div>{% endif %}
+      {% if sub.file_name %}<p>Lampiran: <a href="{{ url_for('tasks.download', sub_id=sub.id) }}">{{ sub.original_name }}</a></p>{% endif %}
+      {% if sub.is_graded %}<div class="flash success"><strong>Nilai: {{ '%g'|format(sub.score) }} / {{ task.max_score }}</strong>{% if sub.feedback %}<br>{{ sub.feedback }}{% endif %}</div>{% endif %}
+    {% endif %}
+    {% if can_submit %}
+      <form method="post" action="{{ url_for('tasks.submit', task_id=task.id) }}" enctype="multipart/form-data" style="margin-top:.8rem">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="content">Jawaban / catatan</label><textarea id="content" name="content">{{ sub.content if sub and sub.content else '' }}</textarea></div>
+        <div class="field"><label for="file">Lampiran (maks 10 MB){% if sub and sub.file_name %} — kosongkan untuk mempertahankan file lama{% endif %}</label><input id="file" name="file" type="file"></div>
+        {% if task.is_overdue %}<div class="flash warning">Tenggat sudah lewat. Pengumpulan akan ditandai terlambat.</div>{% endif %}
+        <button class="btn" type="submit">{{ 'Kirim ulang' if sub else 'Kumpulkan tugas' }}</button>
+      </form>
+    {% elif not (sub and sub.is_graded) %}<div class="flash danger">Pengumpulan sudah ditutup.</div>{% endif %}
+  </div>
+{% else %}
+  <div class="grid g4" style="margin-bottom:1.1rem">
+    <div class="stat"><b>{{ stats.submitted }}/{{ stats.total }}</b><span>Terkumpul</span></div>
+    <div class="stat warn"><b>{{ stats.late }}</b><span>Terlambat</span></div>
+    <div class="stat info"><b>{{ stats.graded }}</b><span>Sudah dinilai</span></div>
+    <div class="stat"><b>{{ stats.avg if stats.avg is not none else '-' }}</b><span>Rata-rata nilai</span></div>
+  </div>
+  <div class="card"><h2>Pengumpulan mahasiswa</h2>
+    {% for r in rows %}{% set s = r.sub %}
+    <details class="fold" id="s{{ s.id if s else 'x' ~ r.student.id }}" {{ 'open' if s and not s.is_graded }}>
+      <summary>{{ r.student.full_name }} <span class="muted small">({{ r.student.identifier or r.student.username }})</span>
+        {% if not s %}{{ pill('belum','Belum mengumpulkan') }}{% elif s.is_graded %}{{ pill('dinilai') }} <strong>{{ '%g'|format(s.score) }}</strong>{% else %}{{ pill('dikumpulkan') }}{% endif %}{% if s and s.is_late %} {{ pill('terlambat') }}{% endif %}</summary>
+      {% if s %}
+        <p class="small muted" style="margin-top:.6rem">Dikirim {{ s.submitted_at|dt }}</p>
+        {% if s.content %}<div style="white-space:pre-wrap;background:#f5f6fa;padding:.7rem;border-radius:6px;margin-bottom:.6rem">{{ s.content }}</div>{% endif %}
+        {% if s.file_name %}<p>Lampiran: <a href="{{ url_for('tasks.download', sub_id=s.id) }}">{{ s.original_name }}</a></p>{% endif %}
+        <form method="post" action="{{ url_for('tasks.grade', sub_id=s.id) }}" class="row" style="align-items:end">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div style="flex:0 0 110px"><label for="sc{{ s.id }}">Nilai (0-{{ task.max_score }})</label><input id="sc{{ s.id }}" name="score" type="number" step="0.5" min="0" max="{{ task.max_score }}" value="{{ '%g'|format(s.score) if s.is_graded else '' }}" required></div>
+          <div style="flex:3 1 260px"><label for="fb{{ s.id }}">Umpan balik</label><input id="fb{{ s.id }}" name="feedback" type="text" value="{{ s.feedback or '' }}"></div>
+          <div style="flex:0 0 auto"><button class="btn" type="submit">Simpan nilai</button></div>
+        </form>
+      {% endif %}
+    </details>
+    {% else %}<p class="muted">Belum ada mahasiswa di kelas ini.</p>{% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

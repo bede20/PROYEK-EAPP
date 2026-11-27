@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}Kelas{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Kelas</h1>
+  <div class="actions">{% if not current_user.is_student %}<a class="btn" href="{{ url_for('courses.new') }}">Kelas baru</a>{% endif %}</div></div>
+{% if current_user.is_student %}
+<form class="card" method="post" action="{{ url_for('courses.join') }}" style="display:flex;gap:.6rem;align-items:end;flex-wrap:wrap">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div style="flex:1 1 220px"><label for="join_code">Gabung ke kelas dengan kode</label><input id="join_code" name="join_code" type="text" maxlength="10" placeholder="mis. K7M2QX" style="text-transform:uppercase" required></div>
+  <button class="btn" type="submit">Gabung</button>
+</form>
+{% endif %}
+{% if courses %}
+<div class="grid g3">
+  {% for c in courses %}
+  <a class="card" href="{{ url_for('courses.detail', course_id=c.id) }}" style="color:inherit;text-decoration:none;margin:0">
+    <div class="muted small">{{ c.code }}</div><h2>{{ c.name }}</h2>
+    <div class="muted small">{{ c.teacher.full_name }}</div>
+    <div class="small" style="margin-top:.6rem">{{ c.enrollments|length }} mahasiswa · {{ c.sessions|length }} pertemuan · {{ c.tasks|length }} tugas</div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}{{ empty("Belum ada kelas." ~ (" Masukkan kode kelas dari dosen di atas." if current_user.is_student else ""), (url_for('courses.new') if not current_user.is_student), "Buat kelas") }}{% endif %}
+{% endblock %}

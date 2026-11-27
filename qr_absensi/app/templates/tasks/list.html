@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill, empty %}
+{% block title %}Tugas{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Tugas</h1></div>
+<div class="tabs">
+  {% if current_user.is_student %}
+    {% for key, label in [('semua','Semua'),('belum','Belum dikerjakan'),('dikumpulkan','Dikumpulkan'),('terlambat','Terlambat'),('dinilai','Dinilai'),('lewat tenggat','Lewat tenggat')] %}
+      <a href="{{ url_for('tasks.index', filter=key) }}" class="{{ 'on' if flt == key }}">{{ label }}</a>{% endfor %}
+  {% else %}
+    <a href="{{ url_for('tasks.index') }}" class="{{ 'on' if flt == 'semua' }}">Semua</a>
+    <a href="{{ url_for('tasks.index', filter='perlu-dinilai') }}" class="{{ 'on' if flt == 'perlu-dinilai' }}">Perlu dinilai</a>
+  {% endif %}
+</div>
+{% if rows %}<div class="table-wrap"><table>
+  <thead><tr><th>Tugas</th><th>Kelas</th><th>Prioritas</th><th>Tenggat</th><th>Status</th></tr></thead><tbody>
+  {% for r in rows %}<tr>
+    <td><a href="{{ url_for('tasks.detail', task_id=r.task.id) }}"><strong>{{ r.task.title }}</strong></a></td>
+    <td>{{ r.task.course.name }}</td><td>{{ pill(r.task.priority) }}</td>
+    <td>{{ r.task.deadline|dt }}<div class="muted small">{{ r.task.deadline|ago }}</div></td>
+    <td>{% if current_user.is_student %}{{ pill(r.status) }}{% if r.sub and r.sub.is_graded %} <strong>{{ '%g'|format(r.sub.score) }}/{{ r.task.max_score }}</strong>{% endif %}{% else %}{{ r.status }}{% endif %}</td>
+  </tr>{% endfor %}</tbody></table></div>
+{% else %}{{ empty("Tidak ada tugas pada filter ini.") }}{% endif %}
+{% endblock %}

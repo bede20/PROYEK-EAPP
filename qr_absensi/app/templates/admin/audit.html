@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Log aktivitas{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Log aktivitas</h1></div>
+<form class="card row" method="get" style="align-items:end"><div style="flex:2 1 240px"><label for="action">Filter aksi</label><input id="action" name="action" type="text" value="{{ action }}" placeholder="mis. login, absen, tugas"></div><div style="flex:0 0 auto"><button class="btn" type="submit">Terapkan</button></div></form>
+<div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Detail</th><th>IP</th></tr></thead><tbody>
+{% for l in logs %}<tr><td class="small" style="white-space:nowrap">{{ l.created_at|dt }}</td><td>{{ l.user.username if l.user else '-' }}</td><td>{{ l.action }}</td><td class="muted">{{ l.detail }}</td><td class="small muted">{{ l.ip_address }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted center">Tidak ada log.</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="small muted">Menampilkan maksimal 300 catatan terbaru.</p>
+{% endblock %}
